@@ -45,10 +45,29 @@ def free_for_dev(hours=24):
                 added.append("- " + line[1:].strip().lstrip("* ").strip())
     return "\n".join(added[:30]) or "过去 24 小时没有新增条目。"
 
+def to_zh(text):
+    """用 GitHub Models（Actions 自带 GITHUB_TOKEN，免费）把英文翻成中文；失败就返回原文。"""
+    tok = os.getenv("GITHUB_TOKEN")
+    if not tok or not text.strip():
+        return text
+    prompt = ("把下面 Markdown 列表逐条翻译成简体中文。保留每条开头的 [名称](链接) 原样不译，"
+              "只翻译后面的说明，保持一行一条、格式不变，不要加任何额外内容：\n\n" + text)
+    data = json.dumps({"model": "openai/gpt-4o-mini", "temperature": 0,
+                       "messages": [{"role": "user", "content": prompt}]}).encode()
+    req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=data, method="POST",
+                                 headers={**UA, "Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            out = json.loads(r.read().decode())["choices"][0]["message"]["content"].strip()
+        return out or text
+    except Exception as ex:
+        print(f"[翻译失败，保留英文] {ex}", file=sys.stderr)
+        return text
+
 def main():
     today = datetime.now(CST).strftime("%Y-%m-%d")
     parts = [f"# 每日情报 {today}"]
-    for title, fn in [("🏁 未来两周 CTF 比赛", ctf_events), ("🎁 free-for-dev 新增免费资源", free_for_dev)]:
+    for title, fn in [("🏁 未来两周 CTF 比赛", ctf_events), ("🎁 free-for-dev 新增免费资源", lambda: to_zh(free_for_dev()))]:
         try:
             parts.append(f"## {title}\n\n{fn()}")
         except Exception as ex:

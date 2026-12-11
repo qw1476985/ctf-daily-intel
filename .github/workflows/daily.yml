@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   issues: write
+  models: read
   contents: read
 jobs:
   intel:
