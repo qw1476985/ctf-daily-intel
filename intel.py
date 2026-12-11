@@ -55,13 +55,17 @@ def to_zh(text):
     data = json.dumps({"model": "openai/gpt-4o-mini", "temperature": 0,
                        "messages": [{"role": "user", "content": prompt}]}).encode()
     req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=data, method="POST",
-                                 headers={**UA, "Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+                                 headers={**UA, "Authorization": f"Bearer {tok}", "Content-Type": "application/json",
+                                          "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+    raw = ""
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            out = json.loads(r.read().decode())["choices"][0]["message"]["content"].strip()
+            raw = r.read().decode()
+            out = json.loads(raw)["choices"][0]["message"]["content"].strip()
         return out or text
     except Exception as ex:
-        print(f"[翻译失败，保留英文] {ex}", file=sys.stderr)
+        body = getattr(ex, "read", lambda: b"")().decode(errors="ignore") if hasattr(ex, "read") else raw
+        print(f"[翻译失败，保留英文] {ex} | {body[:300]!r}", file=sys.stderr)
         return text
 
 def main():
