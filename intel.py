@@ -92,8 +92,8 @@ def github_trending(n=10):
         stars = re.search(r"([\d,]+) stars today", art)
         lang = re.search(r'itemprop="programmingLanguage">([^<]+)', art)
         repos.append((path.strip("/"), desc, stars.group(1) if stars else "?", lang.group(1) if lang else ""))
-    descs = zh_many([r[1] or "-" for r in repos])
-    rows = [f"| [{p}](https://github.com/{p}) | {esc(d)} | {lang} | +{s} |" for (p, _, s, lang), d in zip(repos, descs)]
+    descs = zh_many([(r[1] or "-")[:200] for r in repos])
+    rows = [f"| [{p}](https://github.com/{p}) | {esc(d)[:80]} | {lang} | +{s} |" for (p, _, s, lang), d in zip(repos, descs)]
     return "| 项目 | 简介 | 语言 | 今日星标 |\n|---|---|---|---|\n" + "\n".join(rows)
 
 def hacker_news(n=10):
