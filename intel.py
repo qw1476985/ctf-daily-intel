@@ -1,5 +1,5 @@
 """每日情报：近期 CTF 比赛 + free-for-dev 新增免费资源，生成 Markdown 并（在 Actions 里）开一个 Issue 推送到邮箱。"""
-import json, os, re, sys, time, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 CST = timezone(timedelta(hours=8))
@@ -45,28 +45,35 @@ def free_for_dev(hours=24):
                 added.append("- " + line[1:].strip().lstrip("* ").strip())
     return "\n".join(added[:30]) or "过去 24 小时没有新增条目。"
 
+def _mymemory(q):
+    url = "https://api.mymemory.translated.net/get?langpair=en|zh-CN&q=" + urllib.parse.quote(q[:480])
+    out = get(url).get("responseData", {}).get("translatedText", "")
+    return out if out and "MYMEMORY WARNING" not in out else q
+
+def _gtx(q):
+    url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=" + urllib.parse.quote(q)
+    return "".join(seg[0] for seg in get(url)[0] if seg and seg[0]) or q
+
+def _translate(q):
+    for fn in (_gtx, _mymemory):
+        try:
+            out = fn(q)
+            if out and out != q:
+                return out
+        except Exception as ex:
+            print(f"[{fn.__name__} 失败] {ex}", file=sys.stderr)
+        time.sleep(0.5)
+    return q
+
 def to_zh(text):
-    """用 GitHub Models（Actions 自带 GITHUB_TOKEN，免费）把英文翻成中文；失败就返回原文。"""
-    tok = os.getenv("GITHUB_TOKEN")
-    if not tok or not text.strip():
-        return text
-    prompt = ("把下面 Markdown 列表逐条翻译成简体中文。保留每条开头的 [名称](链接) 原样不译，"
-              "只翻译后面的说明，保持一行一条、格式不变，不要加任何额外内容：\n\n" + text)
-    data = json.dumps({"model": "openai/gpt-4o-mini", "temperature": 0,
-                       "messages": [{"role": "user", "content": prompt}]}).encode()
-    req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=data, method="POST",
-                                 headers={**UA, "Authorization": f"Bearer {tok}", "Content-Type": "application/json",
-                                          "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
-    raw = ""
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = r.read().decode()
-            out = json.loads(raw)["choices"][0]["message"]["content"].strip()
-        return out or text
-    except Exception as ex:
-        body = getattr(ex, "read", lambda: b"")().decode(errors="ignore") if hasattr(ex, "read") else raw
-        print(f"[翻译失败，保留英文] {ex} | {body[:300]!r}", file=sys.stderr)
-        return text
+    """用免费翻译接口（Google 网页翻译，失败再试 MyMemory，均无需密钥）把每条说明翻成中文；名称和链接保留原样，失败就保留英文。"""
+    lines = []
+    for line in text.splitlines():
+        m = re.match(r"^(- \[[^\]]+\]\([^)]+\)\s*-\s*)(.+)$", line)
+        if not m:
+            lines.append(line); continue
+        lines.append(m.group(1) + _translate(m.group(2)))
+    return "\n".join(lines)
 
 def main():
     today = datetime.now(CST).strftime("%Y-%m-%d")
