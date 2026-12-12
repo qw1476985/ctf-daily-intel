@@ -1,4 +1,4 @@
-"""每日情报：减少信息差。CTF 比赛、GitHub 爆火项目、HN / V2EX 热榜、AI 新论文和新模型、
+"""每日情报：减少信息差。GitHub 爆火项目、HN / V2EX 热榜、AI 新论文和新模型、
 带奖金的黑客松、新科技实习、新增免费资源。生成中文 Markdown，并（在 Actions 里）开一个 Issue 推送到邮箱。
 全部用公开接口，无需任何密钥。本地预览：python intel.py --no-issue"""
 import html as htmllib, json, os, re, sys, time, urllib.parse, urllib.request
@@ -24,12 +24,6 @@ def gh_headers():
 def esc(s):
     """表格单元格里不能有竖线和换行。"""
     return re.sub(r"\s+", " ", str(s or "")).replace("|", "/").strip()
-
-def fmt_time(s):
-    try:
-        return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(CST).strftime("%m-%d %H:%M")
-    except Exception:
-        return s
 
 # ---------------- 翻译（免费，无需密钥） ----------------
 
@@ -70,17 +64,6 @@ def zh_many(items):
     return [zh(i) for i in items]
 
 # ---------------- 各数据源 ----------------
-
-def ctf_events(days=14):
-    now = int(time.time())
-    url = f"https://ctftime.org/api/v1/events/?limit=30&start={now}&finish={now + days*86400}"
-    rows = []
-    for e in get(url):
-        d = e.get("duration", {})
-        dur = f"{d.get('days',0)}天{d.get('hours',0)}时".replace("0天", "")
-        rows.append(f"| [{esc(e['title'])}]({e['ctftime_url']}) | {fmt_time(e['start'])} | {dur} | {e.get('format','')} | {e.get('weight',0)} |")
-    head = "| 比赛 | 开始(北京时间) | 时长 | 赛制 | 权重 |\n|---|---|---|---|---|"
-    return head + "\n" + "\n".join(rows) if rows else "未来两周 CTFtime 上暂无比赛。"
 
 def github_trending(n=10):
     page = fetch("https://github.com/trending?since=daily")
@@ -178,7 +161,6 @@ def free_for_dev(hours=24):
     return "\n".join(out)
 
 SECTIONS = [
-    ("🏁 未来两周 CTF 比赛", ctf_events),
     ("💰 赚钱机会：正在报名的高奖金黑客松", hackathons),
     ("💼 新上的科技实习（过去 24 小时）", internships),
     ("🔥 GitHub 今日爆火项目", github_trending),

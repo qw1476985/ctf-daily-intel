@@ -2,7 +2,6 @@
 
 每日情报，目标是减少信息差。每天北京时间 8:00 由 GitHub Actions 自动运行，抓取：
 
-- 🏁 CTFtime 未来两周的 CTF 比赛
 - 💰 Devpost 正在报名、按奖金排序的黑客松（赚钱机会）
 - 💼 SimplifyJobs 过去 24 小时新上的软件 / AI / 量化实习
 - 🔥 GitHub 今日爆火项目
