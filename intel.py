@@ -1,5 +1,5 @@
 """每日情报：减少信息差。GitHub 爆火项目、HN / V2EX 热榜、AI 新论文和新模型、
-带奖金的黑客松、新科技实习、新增免费资源。生成中文 Markdown，并（在 Actions 里）开一个 Issue 推送到邮箱。
+带奖金的黑客松、新增免费资源。生成中文 Markdown，并（在 Actions 里）开一个 Issue 推送到邮箱。
 全部用公开接口，无需任何密钥。本地预览：python intel.py --no-issue"""
 import html as htmllib, json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -123,22 +123,6 @@ def hackathons(n=8):
         rows.append(f"| [{esc(h['title'])}]({h['url']}) | {prize} | {left} | {esc(where)} | {h.get('registrations_count',0)} |")
     return "| 黑客松 | 奖金 | 截止 | 地点 | 报名人数 |\n|---|---|---|---|---|\n" + "\n".join(rows)
 
-def internships(hours=24, n=25):
-    """SimplifyJobs 每日更新的北美科技实习，取过去 24 小时新上的软件 / AI / 量化岗位。"""
-    url = "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json"
-    now = time.time()
-    keep = {"Software", "AI/ML/Data", "Quant"}
-    new = [x for x in get(url) if x.get("active") and x.get("is_visible", True)
-           and x.get("category") in keep and now - x.get("date_posted", 0) < hours * 3600]
-    if not new:
-        return "过去 24 小时没有新上的软件 / AI / 量化实习。"
-    new.sort(key=lambda x: x.get("date_posted", 0), reverse=True)
-    cat = {"Software": "软件", "AI/ML/Data": "AI/数据", "Quant": "量化"}
-    rows = [f"| {esc(x['company_name'])} | [{esc(x['title'])}]({x['url']}) | {cat[x['category']]} | {esc(', '.join(x.get('locations', [])[:2]))} | {esc(', '.join(x.get('terms', [])))} |"
-            for x in new[:n]]
-    more = f"\n\n共 {len(new)} 个，只列前 {n} 个。完整列表：https://github.com/SimplifyJobs/Summer2027-Internships" if len(new) > n else ""
-    return "| 公司 | 岗位 | 方向 | 地点 | 学期 |\n|---|---|---|---|---|\n" + "\n".join(rows) + more
-
 def free_for_dev(hours=24):
     since = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     h = gh_headers()
@@ -162,7 +146,6 @@ def free_for_dev(hours=24):
 
 SECTIONS = [
     ("💰 赚钱机会：正在报名的高奖金黑客松", hackathons),
-    ("💼 新上的科技实习（过去 24 小时）", internships),
     ("🔥 GitHub 今日爆火项目", github_trending),
     ("🤖 AI 今日热门论文", hf_papers),
     ("🧠 AI 热门新模型", hf_models),
